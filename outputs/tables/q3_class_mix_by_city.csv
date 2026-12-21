@@ -1,0 +1,20 @@
+﻿city,class,transactions,pct_of_city
+Dammam,Residential,31952,84.4
+Dammam,Commercial,5222,13.8
+Dammam,Agricultural,594,1.6
+Dammam,Industrial,73,0.2
+Hafr Al-Batin,Residential,23580,79.2
+Hafr Al-Batin,Commercial,6072,20.4
+Hafr Al-Batin,Agricultural,124,0.4
+Hofuf,Residential,28577,84.3
+Hofuf,Commercial,4259,12.6
+Hofuf,Agricultural,1050,3.1
+Jubail,Residential,8470,73.5
+Jubail,Commercial,2838,24.6
+Jubail,Agricultural,218,1.9
+Khobar,Residential,27388,84.9
+Khobar,Commercial,4724,14.6
+Khobar,Agricultural,150,0.5
+Qatif,Residential,8582,83.5
+Qatif,Commercial,1127,11.0
+Qatif,Agricultural,563,5.5
