@@ -4,6 +4,8 @@
 
 This project cleans and analyses **193,387 real estate sale transactions** registered with the Saudi **Ministry of Justice (MOJ)** in the Eastern Province between January 2020 and March 2026. They are worth **SAR 181 billion**. The project builds a reproducible pipeline from raw government open data to findings: Python for cleaning, SQL for aggregation, and charts for communication.
 
+**[▶ Open the interactive dashboard](https://shroog-alqahtani.github.io/eastern-province-real-estate-analysis/)**: filter by city and year, and see prices, deal volume and the most expensive districts.
+
 ![Residential price per m² by city](outputs/charts/01_price_per_m2_trend.png)
 
 ---
@@ -63,7 +65,11 @@ eastern-province-real-estate-analysis/
 ├── src/
 │   ├── 01_download.py        # fetch the 25 raw MOJ quarterly files
 │   ├── 02_clean.py           # standardise, deduplicate, filter Eastern Province
-│   └── 03_analyze.py         # SQL aggregates, medians, rankings, charts
+│   ├── 03_analyze.py         # SQL aggregates, medians, rankings, charts
+│   └── 04_build_dashboard.py # pre-aggregates data for the dashboard
+├── docs/
+│   ├── index.html            # interactive dashboard (GitHub Pages)
+│   └── data.json             # small aggregated tables it loads
 ├── sql/
 │   └── analysis.sql          # SQLite queries: volume, value, city share, class mix
 ├── outputs/
@@ -80,6 +86,7 @@ pip install -r requirements.txt
 python src/01_download.py     # ~170 MB of raw CSVs into data/raw/
 python src/02_clean.py        # -> data/processed/eastern_province_sales.csv
 python src/03_analyze.py      # -> outputs/tables/*.csv and outputs/charts/*.png
+python src/04_build_dashboard.py  # -> docs/data.json for the dashboard in docs/index.html
 ```
 
 ## Limitations
@@ -98,6 +105,8 @@ Python (pandas, matplotlib) · SQL (SQLite) · Git and GitHub
 ### ملخص بالعربي
 
 تحليل **193,387 صفقة عقارية** في المنطقة الشرقية من بيانات **وزارة العدل** المفتوحة (2020 – الربع الأول 2026). يشمل المشروع تنظيف البيانات الحكومية ومعالجة مشاكلها، وتحليلها بـ SQL و Python.
+
+**[لوحة تفاعلية](https://shroog-alqahtani.github.io/eastern-province-real-estate-analysis/):** اختر المدينة والسنة وشوف الأسعار وعدد الصفقات وأغلى الأحياء.
 
 **أبرز النتائج:**
 - **الخبر:** سعر المتر السكني تضاعف أكثر من مرتين (+132%).

@@ -1,0 +1,309 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Eastern Province Real Estate Dashboard (2020–2026)</title>
+<meta name="description" content="Interactive dashboard of Saudi Ministry of Justice real estate sales in the Eastern Province, 2020 to Q1 2026.">
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.js"></script>
+<style>
+  :root {
+    color-scheme: light;
+    --bg: #f6f7f9;
+    --surface-1: #ffffff;
+    --border: #e3e5e8;
+    --grid: #eceef1;
+    --text-primary: #191919;
+    --text-secondary: #666666;
+    --accent: #257de0;
+    --series-1: #257de0; /* Khobar */
+    --series-2: #f47230; /* Dammam */
+    --series-3: #00b894; /* Qatif */
+    --series-4: #f2a600; /* Hofuf */
+    --muted-bar: #c9d3df;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      color-scheme: dark;
+      --bg: #111111;
+      --surface-1: #191919;
+      --border: #2c2c2c;
+      --grid: #262626;
+      --text-primary: #efefef;
+      --text-secondary: #9c9c9c;
+      --accent: #338ced;
+      --series-1: #338ced;
+      --series-2: #e76624;
+      --series-3: #00a888;
+      --series-4: #d28e05;
+      --muted-bar: #3a4250;
+    }
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0; background: var(--bg); color: var(--text-primary);
+    font: 15px/1.5 system-ui, -apple-system, "Segoe UI", Roboto, "Noto Sans Arabic", sans-serif;
+  }
+  .wrap { max-width: 1100px; margin: 0 auto; padding: 28px 18px 48px; }
+  header h1 { font-size: 26px; margin: 0 0 4px; letter-spacing: -0.01em; }
+  header p { margin: 0; color: var(--text-secondary); }
+  .filters { display: flex; flex-wrap: wrap; gap: 12px; margin: 22px 0 18px; align-items: end; }
+  .filters label { display: flex; flex-direction: column; font-size: 12px; color: var(--text-secondary); gap: 4px; }
+  select {
+    font: inherit; color: var(--text-primary); background: var(--surface-1);
+    border: 1px solid var(--border); border-radius: 8px; padding: 8px 12px; min-width: 190px;
+  }
+  .kpis { display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; }
+  .card { background: var(--surface-1); border: 1px solid var(--border); border-radius: 12px; padding: 16px 18px; }
+  .kpi .label { font-size: 12px; color: var(--text-secondary); }
+  .kpi .value { font-size: 28px; font-weight: 650; margin-top: 2px; font-variant-numeric: tabular-nums; }
+  .kpi .sub { font-size: 12px; color: var(--text-secondary); }
+  .grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-top: 12px; }
+  .full { margin-top: 12px; }
+  h2 { font-size: 16px; margin: 0 0 2px; }
+  .note { font-size: 12px; color: var(--text-secondary); margin: 0 0 10px; }
+  .chart { position: relative; height: 320px; }
+  .chart.tall { height: 380px; }
+  details { margin-top: 10px; font-size: 13px; }
+  summary { cursor: pointer; color: var(--accent); }
+  table { width: 100%; border-collapse: collapse; margin-top: 8px; font-variant-numeric: tabular-nums; }
+  th, td { text-align: left; padding: 6px 8px; border-bottom: 1px solid var(--border); }
+  th { color: var(--text-secondary); font-weight: 500; font-size: 12px; }
+  td.num, th.num { text-align: right; }
+  .ar { font-family: "Noto Sans Arabic", "Segoe UI", Tahoma, sans-serif; }
+  footer { margin-top: 26px; font-size: 13px; color: var(--text-secondary); }
+  footer a, header a { color: var(--accent); }
+  @media (max-width: 820px) {
+    .kpis { grid-template-columns: repeat(2, 1fr); }
+    .grid2 { grid-template-columns: 1fr; }
+    .kpi .value { font-size: 22px; }
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <h1>Eastern Province Real Estate Dashboard</h1>
+    <p>Property sales recorded by the Saudi Ministry of Justice, <span id="period">2020 – Q1 2026</span>.
+       Built by Shroog Alqahtani · <a href="https://github.com/shroog-alqahtani/eastern-province-real-estate-analysis">code &amp; methodology</a></p>
+  </header>
+
+  <div class="filters" role="group" aria-label="Filters">
+    <label>City
+      <select id="city">
+        <option value="All">All Eastern Province</option>
+      </select>
+    </label>
+    <label>Year
+      <select id="year">
+        <option value="all">All years</option>
+      </select>
+    </label>
+  </div>
+
+  <section class="kpis" aria-label="Key figures">
+    <div class="card kpi"><div class="label">Transactions</div><div class="value" id="k-deals">–</div><div class="sub" id="k-deals-sub"></div></div>
+    <div class="card kpi"><div class="label">Total value</div><div class="value" id="k-value">–</div><div class="sub">SAR billion</div></div>
+    <div class="card kpi"><div class="label">Median residential price</div><div class="value" id="k-ppm2">–</div><div class="sub">SAR per m²</div></div>
+    <div class="card kpi"><div class="label">Residential share</div><div class="value" id="k-res">–</div><div class="sub">of all deals</div></div>
+  </section>
+
+  <div class="grid2">
+    <section class="card">
+      <h2>Median residential price per m²</h2>
+      <p class="note">SAR, by city and year. 2025 excludes Q2 (not published); 2026 is Q1 only.</p>
+      <div class="chart"><canvas id="trend" aria-label="Line chart of median residential price per square metre by city and year" role="img"></canvas></div>
+      <details><summary>Show as table</summary><div id="trend-table"></div></details>
+    </section>
+    <section class="card">
+      <h2 id="q-title">Transactions per quarter</h2>
+      <p class="note">Number of sales deeds, all property types. 2025 Q2 is missing in the source.</p>
+      <div class="chart"><canvas id="quarterly" aria-label="Bar chart of transactions per quarter" role="img"></canvas></div>
+      <details><summary>Show as table</summary><div id="q-table"></div></details>
+    </section>
+  </div>
+
+  <section class="card full">
+    <h2 id="d-title">Most expensive districts</h2>
+    <p class="note" id="d-note"></p>
+    <div class="chart tall"><canvas id="districts" aria-label="Bar chart of the most expensive districts" role="img"></canvas></div>
+    <details><summary>Show all districts as table</summary><div id="d-table"></div></details>
+  </section>
+
+  <footer>
+    <p><b>Method.</b> Prices use residential deals that sell a single property, with area 50–100,000 m² and price 20–50,000 SAR/m².
+    Medians need at least 100 deals for a city-year, 100 for a district over 2024–2026 and 30 for a district in one year.
+    Duplicate records (including a 2025 file that repeats 2024 Q2) were removed. Dhahran and smaller cities have too few priced deals for yearly medians.</p>
+    <p><b>Source.</b> Saudi Ministry of Justice open data, via
+      <a href="https://github.com/civillizard/Saudi-Real-Estate-Data">civillizard/Saudi-Real-Estate-Data</a> (KSA Open Data License).
+      Figures are medians of recorded deeds, not valuations.</p>
+  </footer>
+</div>
+
+<script>
+(async function () {
+  const css = getComputedStyle(document.documentElement);
+  const v = (n) => css.getPropertyValue(n).trim();
+  const COLORS = { Khobar: v('--series-1'), Dammam: v('--series-2'), Qatif: v('--series-3'), Hofuf: v('--series-4') };
+  const TEXT = v('--text-primary'), TEXT2 = v('--text-secondary'), GRID = v('--grid'), MUTED = v('--muted-bar');
+  Chart.defaults.color = TEXT2;
+  Chart.defaults.font.family = 'system-ui, -apple-system, "Segoe UI", Roboto, "Noto Sans Arabic", sans-serif';
+  Chart.defaults.borderColor = GRID;
+
+  const res = await fetch('data.json');
+  const D = await res.json();
+  const fmt = (n) => n == null ? '–' : n.toLocaleString('en-US');
+  const yearLabel = (y) => y === 2026 || y === '2026' ? '2026 (Q1)' : String(y);
+
+  const citySel = document.getElementById('city');
+  const yearSel = document.getElementById('year');
+  D.cities.forEach(c => citySel.add(new Option(c, c)));
+  D.years.forEach(y => yearSel.add(new Option(yearLabel(y), String(y))));
+  citySel.value = 'Khobar';
+
+  // Put the missing 2025 Q2 back as an explicit gap
+  const quarters = [...D.quarterly.quarters];
+  const gapIdx = quarters.indexOf('2025Q3');
+  if (gapIdx > -1 && !quarters.includes('2025Q2')) quarters.splice(gapIdx, 0, '2025Q2');
+  const qSeries = (city) => {
+    const src = D.quarterly[city];
+    const out = []; let j = 0;
+    quarters.forEach(q => { if (q === '2025Q2' && !D.quarterly.quarters.includes(q)) out.push(null); else out.push(src[j++]); });
+    return out;
+  };
+
+  const tooltip = {
+    backgroundColor: v('--surface-1'), titleColor: TEXT, bodyColor: TEXT,
+    borderColor: v('--border'), borderWidth: 1, padding: 10, boxPadding: 4,
+  };
+
+  // Trend chart
+  const trend = new Chart(document.getElementById('trend'), {
+    type: 'line',
+    data: {
+      labels: D.years.map(yearLabel),
+      datasets: D.cities.map(c => ({
+        label: c, data: D.years.map(y => D.trend[c][y]),
+        borderColor: COLORS[c], backgroundColor: COLORS[c],
+        borderWidth: 2, pointRadius: 4, pointHoverRadius: 6, tension: 0.25, spanGaps: true,
+        pointBorderColor: v('--surface-1'), pointBorderWidth: 2,
+      })),
+    },
+    options: {
+      maintainAspectRatio: false,
+      interaction: { mode: 'index', intersect: false },
+      plugins: {
+        legend: { position: 'bottom', labels: { usePointStyle: true, boxWidth: 8, color: TEXT } },
+        tooltip: { ...tooltip, callbacks: { label: (c) => ` ${c.dataset.label}: ${fmt(c.parsed.y)} SAR/m²` } },
+      },
+      scales: {
+        y: { beginAtZero: true, ticks: { callback: (x) => fmt(x) }, grid: { color: GRID }, border: { display: false } },
+        x: { grid: { display: false } },
+      },
+    },
+  });
+
+  // Quarterly chart
+  const quarterly = new Chart(document.getElementById('quarterly'), {
+    type: 'bar',
+    data: { labels: quarters.map(q => q.replace('Q', ' Q')), datasets: [{ label: 'Transactions', data: [], borderRadius: 4, borderSkipped: 'bottom', maxBarThickness: 18 }] },
+    options: {
+      maintainAspectRatio: false,
+      plugins: {
+        legend: { display: false },
+        tooltip: { ...tooltip, callbacks: { label: (c) => c.parsed.y == null ? ' Not published' : ` ${fmt(c.parsed.y)} deals` } },
+      },
+      scales: {
+        y: { beginAtZero: true, ticks: { callback: (x) => fmt(x) }, grid: { color: GRID }, border: { display: false } },
+        x: { grid: { display: false }, ticks: { autoSkip: true, maxRotation: 0, callback: function (val, i) { const l = this.getLabelForValue(val); return l.endsWith('Q1') ? l.slice(0, 4) : ''; } } },
+      },
+    },
+  });
+
+  // District chart
+  const districts = new Chart(document.getElementById('districts'), {
+    type: 'bar',
+    data: { labels: [], datasets: [{ label: 'Median SAR/m²', data: [], borderRadius: 4, borderSkipped: 'left', maxBarThickness: 22 }] },
+    options: {
+      indexAxis: 'y', maintainAspectRatio: false,
+      plugins: {
+        legend: { display: false },
+        tooltip: { ...tooltip, callbacks: { label: (c) => ` ${fmt(c.parsed.x)} SAR/m² · ${fmt(c.raw.deals ?? districts._deals[c.dataIndex])} deals` } },
+      },
+      scales: {
+        x: { beginAtZero: true, ticks: { callback: (x) => fmt(x) }, grid: { color: GRID }, border: { display: false } },
+        y: { grid: { display: false }, ticks: { color: TEXT, font: { size: 12 } } },
+      },
+    },
+  });
+
+  const table = (head, rows, numCols) => {
+    let h = '<table><thead><tr>' + head.map((x, i) => `<th class="${numCols.includes(i) ? 'num' : ''}">${x}</th>`).join('') + '</tr></thead><tbody>';
+    rows.forEach(r => { h += '<tr>' + r.map((x, i) => `<td class="${numCols.includes(i) ? 'num' : ''}">${x}</td>`).join('') + '</tr>'; });
+    return h + '</tbody></table>';
+  };
+  document.getElementById('trend-table').innerHTML = table(
+    ['City', ...D.years.map(yearLabel)],
+    D.cities.map(c => [c, ...D.years.map(y => fmt(D.trend[c][y]))]),
+    D.years.map((_, i) => i + 1));
+
+  function render() {
+    const city = citySel.value, year = yearSel.value;
+
+    // KPIs
+    const k = D.kpi[city][year];
+    document.getElementById('k-deals').textContent = fmt(k.deals);
+    document.getElementById('k-deals-sub').textContent = (city === 'All' ? 'All Eastern Province' : city) + ' · ' + (year === 'all' ? '2020 – Q1 2026' : yearLabel(year));
+    document.getElementById('k-value').textContent = k.value_bn.toFixed(1);
+    document.getElementById('k-ppm2').textContent = fmt(k.median_ppm2);
+    document.getElementById('k-res').textContent = k.residential_pct == null ? '–' : k.residential_pct + '%';
+
+    // Trend: emphasise selected city
+    trend.data.datasets.forEach(ds => {
+      const on = city === 'All' || ds.label === city;
+      const col = COLORS[ds.label];
+      ds.borderColor = on ? col : col + '40';
+      ds.backgroundColor = on ? col : col + '40';
+      ds.borderWidth = on && city !== 'All' ? 3 : 2;
+      ds.order = on ? 0 : 1;
+    });
+    trend.update();
+
+    // Quarterly: selected city, highlight selected year
+    const qCol = city === 'All' ? v('--accent') : COLORS[city];
+    quarterly.data.datasets[0].data = qSeries(city);
+    quarterly.data.datasets[0].backgroundColor = quarters.map(q => year === 'all' || q.startsWith(year) ? qCol : MUTED);
+    quarterly.update();
+    document.getElementById('q-title').textContent = 'Transactions per quarter · ' + (city === 'All' ? 'All Eastern Province' : city);
+    document.getElementById('q-table').innerHTML = table(['Quarter', 'Deals'],
+      quarters.map((q, i) => [q, quarterly.data.datasets[0].data[i] == null ? 'not published' : fmt(quarterly.data.datasets[0].data[i])]), [1]);
+
+    // Districts: All -> Khobar; All years -> 2024–2026
+    const dCity = city === 'All' ? 'Khobar' : city;
+    const dKey = year === 'all' ? 'recent' : year;
+    const list = D.districts[dCity][dKey] || [];
+    const top = list.slice(0, 10);
+    const narrow = window.innerWidth < 640;
+    const cut = (t) => t.length > 22 ? t.slice(0, 21) + '…' : t;
+    districts.data.labels = top.map(d => narrow ? cut(d.en || d.ar) : (d.en ? `${d.en}  ${d.ar}` : d.ar));
+    districts.data.datasets[0].data = top.map(d => d.median);
+    districts._deals = top.map(d => d.deals);
+    districts.data.datasets[0].backgroundColor = COLORS[dCity];
+    districts.update();
+    const period = dKey === 'recent' ? '2024 – Q1 2026' : yearLabel(dKey);
+    document.getElementById('d-title').textContent = `Most expensive districts · ${dCity} · ${period}`;
+    document.getElementById('d-note').textContent = (city === 'All' ? 'Showing Khobar (pick a city to change). ' : '') +
+      `Median residential SAR per m², districts with at least ${dKey === 'recent' ? 100 : 30} priced deals. ` +
+      (list.length === 0 ? 'Not enough deals in this period for any district.' : `Top ${top.length} of ${list.length}.`);
+    document.getElementById('d-table').innerHTML = table(['#', 'District', 'Median SAR/m²', 'Deals'],
+      list.map((d, i) => [i + 1, (d.en ? d.en + ' · ' : '') + `<span class="ar" dir="rtl">${d.ar}</span>`, fmt(d.median), fmt(d.deals)]), [0, 2, 3]);
+  }
+
+  citySel.addEventListener('change', render);
+  yearSel.addEventListener('change', render);
+  let rz; window.addEventListener('resize', () => { clearTimeout(rz); rz = setTimeout(render, 200); });
+  render();
+})();
+</script>
+</body>
+</html>
